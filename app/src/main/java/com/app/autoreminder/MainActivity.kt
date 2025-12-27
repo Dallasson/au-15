@@ -74,13 +74,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun scheduleReminder() {
         val calendar = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 16) // 3 PM
-            set(Calendar.MINUTE, 3)
-            set(Calendar.SECOND, 0)
+            clear()
+            set(Calendar.YEAR, 2025)   /// YEAR
+            set(Calendar.MONTH, Calendar.MARCH) /// MONTH
+            set(Calendar.DAY_OF_MONTH, 4) // DAY OF MONTH
+            set(Calendar.HOUR_OF_DAY, 16) // HOUR OF THE DAY
+            set(Calendar.MINUTE, 3) // MINUTES
+            set(Calendar.SECOND, 0) // SECONDS
+        }
 
-            if (timeInMillis <= System.currentTimeMillis()) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
+        if (calendar.timeInMillis <= System.currentTimeMillis()) {
+            Toast.makeText(this@MainActivity, "Date is in the past", Toast.LENGTH_SHORT).show()
+            return
         }
 
         val intent = Intent(this, ReminderReceiver::class.java)
@@ -93,31 +98,19 @@ class MainActivity : AppCompatActivity() {
 
         val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (alarmManager.canScheduleExactAlarms()) {
-                alarmManager.setExact(
-                    AlarmManager.RTC_WAKEUP,
-                    calendar.timeInMillis,
-                    pendingIntent
-                )
-            } else {
-                startActivity(
-                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                )
-                return
-            }
-        } else {
-            alarmManager.setExact(
-                AlarmManager.RTC_WAKEUP,
-                calendar.timeInMillis,
-                pendingIntent
-            )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            !alarmManager.canScheduleExactAlarms()
+        ) {
+            startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM))
+            return
         }
 
-        Toast.makeText(
-            this,
-            "Reminder set",
-            Toast.LENGTH_SHORT
-        ).show()
+        alarmManager.setExact(
+            AlarmManager.RTC_WAKEUP,
+            calendar.timeInMillis,
+            pendingIntent
+        )
+
+        Toast.makeText(this, "Reminder set", Toast.LENGTH_SHORT).show()
     }
 }
