@@ -73,22 +73,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun scheduleReminder() {
-        val calendar = Calendar.getInstance().apply {
+
+        val eventCalendar = Calendar.getInstance().apply {
             clear()
-            set(Calendar.YEAR, 2025)   /// YEAR
-            set(Calendar.MONTH, Calendar.MARCH) /// MONTH
-            set(Calendar.DAY_OF_MONTH, 4) // DAY OF MONTH
-            set(Calendar.HOUR_OF_DAY, 16) // HOUR OF THE DAY
-            set(Calendar.MINUTE, 3) // MINUTES
-            set(Calendar.SECOND, 0) // SECONDS
+            set(Calendar.YEAR, 2025)
+            set(Calendar.MONTH, Calendar.DECEMBER)
+            set(Calendar.DAY_OF_MONTH, 27)
+            set(Calendar.HOUR_OF_DAY, 16)
+            set(Calendar.MINUTE, 54)
+            set(Calendar.SECOND, 0)
         }
 
-        if (calendar.timeInMillis <= System.currentTimeMillis()) {
-            Toast.makeText(this@MainActivity, "Date is in the past", Toast.LENGTH_SHORT).show()
+        if (eventCalendar.timeInMillis <= System.currentTimeMillis()) {
+            Toast.makeText(this, "Date is in the past", Toast.LENGTH_SHORT).show()
             return
         }
 
-        val intent = Intent(this, ReminderReceiver::class.java)
+        // 🔔 Notification 2 minutes earlier
+        val notificationTimeMillis =
+            eventCalendar.timeInMillis - (2 * 60 * 1000)
+
+        val intent = Intent(this, ReminderReceiver::class.java).apply {
+            putExtra("EVENT_TIME", eventCalendar.timeInMillis)
+        }
+
         val pendingIntent = PendingIntent.getBroadcast(
             this,
             0,
@@ -107,10 +115,38 @@ class MainActivity : AppCompatActivity() {
 
         alarmManager.setExact(
             AlarmManager.RTC_WAKEUP,
-            calendar.timeInMillis,
+            notificationTimeMillis,
             pendingIntent
         )
 
-        Toast.makeText(this, "Reminder set", Toast.LENGTH_SHORT).show()
+        // 📅 Add to Calendar
+        addEventToCalendar(eventCalendar)
+
+        Toast.makeText(this, "Reminder set (2 min before)", Toast.LENGTH_SHORT).show()
     }
+
+    private fun addEventToCalendar(calendar: Calendar) {
+        val endTimeMillis = calendar.timeInMillis + (30 * 60 * 1000)
+
+        val intent = Intent(Intent.ACTION_INSERT).apply {
+            data = android.provider.CalendarContract.Events.CONTENT_URI
+            putExtra(android.provider.CalendarContract.Events.TITLE, "Auto Reminder")
+            putExtra(
+                android.provider.CalendarContract.Events.DESCRIPTION,
+                "Reminder starts at 4:03 PM"
+            )
+            putExtra(
+                android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME,
+                calendar.timeInMillis
+            )
+            putExtra(
+                android.provider.CalendarContract.EXTRA_EVENT_END_TIME,
+                endTimeMillis
+            )
+            putExtra(android.provider.CalendarContract.Events.HAS_ALARM, 1)
+        }
+
+        startActivity(intent)
+    }
+
 }
